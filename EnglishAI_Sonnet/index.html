@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI 영어 앱 — 온보딩</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0a0a0c; overflow: hidden; }
+  body {
+    font-family: 'Pretendard','Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(ellipse at top, rgba(163,255,63,0.06), transparent 50%),
+      radial-gradient(ellipse at bottom, rgba(90,200,250,0.04), transparent 50%),
+      #0a0a0c;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.15); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .screen-fade { animation: fadeIn 0.35s cubic-bezier(0.2,0.8,0.2,1); }
+  *::-webkit-scrollbar { display: none; }
+  * { scrollbar-width: none; }
+
+  .device-shell {
+    width: 396px; height: 832px;
+    border-radius: 50px;
+    background: #1a1a1d;
+    padding: 8px;
+    box-shadow:
+      0 0 0 1.5px #2a2a2e,
+      0 40px 100px rgba(0,0,0,0.5),
+      0 0 80px rgba(163,255,63,0.05);
+    position: relative;
+  }
+  .device-screen {
+    width: 100%; height: 100%;
+    border-radius: 42px;
+    background: #0B0B0F;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .scene-label {
+    position: absolute;
+    bottom: -36px; left: 50%; transform: translateX(-50%);
+    color: #6E6E76;
+    font-family: 'Inter', monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+<script type="text/babel">
+// ═══════════════════════════════════════════════
+// TWEAKS PANEL
+// ═══════════════════════════════════════════════
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom right;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-sect:first-child{padding-top:0}
+  .twk-field{appearance:none;width:100%;height:26px;padding:0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;
+    background:rgba(255,255,255,.6);color:inherit;font:inherit;outline:none}
+  .twk-seg{position:relative;display:flex;padding:2px;border-radius:8px;
+    background:rgba(0,0,0,.06);user-select:none}
+  .twk-seg-thumb{position:absolute;top:2px;bottom:2px;border-radius:6px;
+    background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:left .15s cubic-bezier(.3,.7,.4,1),width .15s}
+  .twk-seg button{appearance:none;position:relative;z-index:1;flex:1;border:0;
+    background:transparent;color:inherit;font:inherit;font-weight:500;min-height:22px;
+    border-radius:6px;cursor:default;padding:4px 6px;line-height:1.2}
+`;
+
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  const setTweak = React.useCallback((keyOrEdits, val) => {
+    const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
+      ? keyOrEdits : { [keyOrEdits]: val };
+    setValues((prev) => ({ ...prev, ...edits }));
+  }, []);
+  return [values, setTweak];
+}
+
+function TweaksPanel({ title = 'Tweaks', children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  const offsetRef = React.useRef({ x: 16, y: 16 });
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel"
+           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd">
+          <b>{title}</b>
+          <button className="twk-x" onClick={() => setOpen(false)}>✕</button>
+        </div>
+        <div className="twk-body">{children}</div>
+      </div>
+    </>
+  );
+}
+
+function TweakSection({ label, children }) {
+  return (<><div className="twk-sect">{label}</div>{children}</>);
+}
+
+function TweakRow({ label, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl"><span>{label}</span></div>
+      {children}
+    </div>
+  );
+}
+
+function TweakRadio({ label, value, options, onChange }) {
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
+  const idx = Math.max(0, opts.findIndex((o) => o.value === value));
+  const n = opts.length;
+  return (
+    <TweakRow label={label}>
+      <div className="twk-seg" role="radiogroup">
+        <div className="twk-seg-thumb"
+             style={{ left: `calc(2px + ${idx} * (100% - 4px) / ${n})`,
+                      width: `calc((100% - 4px) / ${n})` }} />
+        {opts.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}
+                  onClick={() => onChange(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakText({ label, value, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <input className="twk-field" type="text" value={value}
+             onChange={(e) => onChange(e.target.value)} />
+    </TweakRow>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// DESIGN TOKENS & SHARED COMPONENTS
+// ═══════════════════════════════════════════════
+const C = {
+  bg: '#0B0B0F',
+  surface: '#15161A',
+  card: '#1D1F24',
+  cardHi: '#23252B',
+  border: 'rgba(255,255,255,0.06)',
+  borderHi: 'rgba(255,255,255,0.12)',
+  lime: '#A3FF3F',
+  sky: '#5AC8FA',
+  text: '#FFFFFF',
+  text2: '#A1A1AA',
+  text3: '#6E6E76',
+};
+
+const FONT = `'Pretendard','Inter',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Segoe UI',Roboto,sans-serif`;
+const FONT_EN = `'Inter','Pretendard',-apple-system,BlinkMacSystemFont,sans-serif`;
+
+function StatusBar() {
+  return (
+    <div style={{
+      height: 36, display: 'flex', alignItems: 'center',
+      justifyContent: 'space-between', padding: '0 20px',
+      position: 'relative', color: '#fff', fontFamily: FONT_EN, flexShrink: 0,
+    }}>
+      <div style={{ fontSize: 14, fontWeight: 500, letterSpacing: 0.2 }}>9:41</div>
+      <div style={{
+        position: 'absolute', left: '50%', top: 8, transform: 'translateX(-50%)',
+        width: 22, height: 22, borderRadius: 100, background: '#000',
+      }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 10.5L.17 3.17a10.37 10.37 0 0114.66 0L7.5 10.5z" fill="#fff"/></svg>
+        <svg width="15" height="11" viewBox="0 0 15 11"><path d="M14 11V0L0 11h14z" fill="#fff"/></svg>
+        <svg width="22" height="11" viewBox="0 0 22 11">
+          <rect x="0.5" y="0.5" width="18" height="10" rx="2.5" fill="none" stroke="#fff" opacity="0.5"/>
+          <rect x="2" y="2" width="14" height="7" rx="1" fill="#fff"/>
+          <rect x="20" y="3.5" width="1.5" height="4" rx="0.5" fill="#fff" opacity="0.5"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function NavPill() {
+  return (
+    <div style={{ height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <div style={{ width: 124, height: 4, borderRadius: 2, background: '#fff', opacity: 0.6 }} />
+    </div>
+  );
+}
+
+function AIOrb({ style = 'ring', size = 56, active = false }) {
+  const s = size;
+  if (style === 'glow') {
+    return (
+      <div style={{ width: s, height: s, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{
+          position: 'absolute', inset: -s * 0.2,
+          background: `radial-gradient(circle, ${C.lime}55, transparent 65%)`,
+          filter: 'blur(6px)',
+          animation: active ? 'pulse 2s ease-in-out infinite' : 'none',
+        }} />
+        <div style={{
+          width: s * 0.6, height: s * 0.6, borderRadius: '50%',
+          background: `radial-gradient(circle at 35% 30%, #E8FF9A, ${C.lime} 70%)`,
+          boxShadow: `0 0 24px ${C.lime}88`,
+        }} />
+      </div>
+    );
+  }
+  if (style === 'wave') {
+    return (
+      <svg width={s} height={s} viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="26" fill="none" stroke={C.border} strokeWidth="0.5"/>
+        <path d="M6 28 Q14 18 22 28 T38 28 T54 28" stroke={C.lime} strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M2 28 Q14 14 22 28 T38 28 T58 28" stroke={C.lime} strokeWidth="1" fill="none" opacity="0.4" strokeLinecap="round"/>
+      </svg>
+    );
+  }
+  if (style === 'ring') {
+    return (
+      <div style={{
+        width: s, height: s, borderRadius: '50%',
+        border: `1.5px solid ${C.lime}`, position: 'relative',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        boxShadow: `0 0 20px ${C.lime}33`, flexShrink: 0,
+      }}>
+        <div style={{
+          width: s * 0.28, height: s * 0.28, borderRadius: '50%', background: C.lime,
+          boxShadow: `0 0 12px ${C.lime}`,
+          animation: active ? 'pulse 2s ease-in-out infinite' : 'none',
+        }} />
+      </div>
+    );
+  }
+  return (
+    <div style={{
+      width: s, height: s, borderRadius: s * 0.18,
+      border: `1.5px solid ${C.lime}`,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      gap: s * 0.12, boxShadow: `0 0 16px ${C.lime}22`, flexShrink: 0,
+    }}>
+      <div style={{ width: s * 0.07, height: s * 0.07, borderRadius: '50%', background: C.lime }} />
+      <div style={{ width: s * 0.07, height: s * 0.07, borderRadius: '50%', background: C.lime }} />
+    </div>
+  );
+}
+
+function Progress({ step, total }) {
+  const pct = (step / total) * 100;
+  return (
+    <div style={{ height: 3, background: 'rgba(255,255,255,0.06)', borderRadius: 2, overflow: 'hidden' }}>
+      <div style={{
+        width: `${pct}%`, height: '100%', background: C.lime,
+        boxShadow: `0 0 8px ${C.lime}66`,
+        transition: 'width 0.5s cubic-bezier(0.2,0.8,0.2,1)',
+      }} />
+    </div>
+  );
+}
+
+function TopBar({ onBack, step, total, canBack = true }) {
+  return (
+    <div style={{ padding: '8px 20px 16px', display: 'flex', flexDirection: 'column', gap: 16, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 36 }}>
+        {canBack ? (
+          <button onClick={onBack} style={{
+            width: 36, height: 36, borderRadius: 12, background: 'transparent', border: 'none',
+            color: C.text2, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer', padding: 0,
+          }}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M12 5L7 10L12 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+        ) : <div style={{ width: 36 }} />}
+        <div style={{ flex: 1, fontFamily: FONT_EN, fontSize: 12, color: C.text3, letterSpacing: 0.4 }}>
+          {step} / {total}
+        </div>
+      </div>
+      <Progress step={step} total={total} />
+    </div>
+  );
+}
+
+function CTA({ children, onClick, disabled }) {
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      width: '100%', height: 56, borderRadius: 16, border: 'none',
+      background: disabled ? 'rgba(255,255,255,0.06)' : C.lime,
+      color: disabled ? C.text3 : '#0B0B0F',
+      fontSize: 16, fontWeight: 600, letterSpacing: -0.2,
+      fontFamily: FONT, cursor: disabled ? 'default' : 'pointer',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+      boxShadow: !disabled ? `0 8px 24px ${C.lime}33` : 'none',
+      transition: 'all 0.2s',
+    }}>{children}</button>
+  );
+}
+
+function ChoiceCard({ icon, label, sub, selected, onClick, multi = false }) {
+  return (
+    <button onClick={onClick} style={{
+      width: '100%', textAlign: 'left',
+      background: selected ? 'rgba(163,255,63,0.06)' : C.card,
+      border: `1px solid ${selected ? C.lime : C.border}`,
+      borderRadius: 18, padding: '16px 18px',
+      display: 'flex', alignItems: 'center', gap: 14,
+      color: C.text, fontFamily: FONT, cursor: 'pointer',
+      transition: 'all 0.18s',
+    }}>
+      {icon && (
+        <div style={{
+          width: 40, height: 40, borderRadius: 12,
+          background: selected ? `${C.lime}1A` : 'rgba(255,255,255,0.04)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 20, flexShrink: 0,
+        }}>{icon}</div>
+      )}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: -0.2 }}>{label}</div>
+        {sub && <div style={{ fontSize: 13, color: C.text2, marginTop: 2 }}>{sub}</div>}
+      </div>
+      {multi ? (
+        <div style={{
+          width: 22, height: 22, borderRadius: 7,
+          border: `1.5px solid ${selected ? C.lime : 'rgba(255,255,255,0.2)'}`,
+          background: selected ? C.lime : 'transparent',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+        }}>
+          {selected && (
+            <svg width="12" height="12" viewBox="0 0 12 12">
+              <path d="M2.5 6L5 8.5L9.5 3.5" stroke="#0B0B0F" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          )}
+        </div>
+      ) : (
+        <div style={{
+          width: 22, height: 22, borderRadius: '50%',
+          border: `1.5px solid ${selected ? C.lime : 'rgba(255,255,255,0.2)'}`,
+          background: selected ? C.lime : 'transparent', flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          {selected && <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#0B0B0F' }} />}
+        </div>
+      )}
+    </button>
+  );
+}
+
+function Screen({ children }) {
+  return (
+    <div style={{
+      flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column',
+      padding: '0 20px 20px', overflowY: 'auto',
+    }}>{children}</div>
+  );
+}
+
+function H1({ children }) {
+  return (
+    <div style={{
+      fontSize: 26, fontWeight: 700, letterSpacing: -0.6,
+      color: C.text, lineHeight: 1.25, marginBottom: 8, fontFamily: FONT,
+    }}>{children}</div>
+  );
+}
+
+function Sub({ children }) {
+  return (
+    <div style={{
+      fontSize: 14, color: C.text2, lineHeight: 1.5,
+      fontFamily: FONT, marginBottom: 28,
+    }}>{children}</div>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// ONBOARDING SCREENS
+// ═══════════════════════════════════════════════
+const TOTAL_STEPS = 8;
+
+function ScreenWelcome({ onNext, avatarStyle }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 24px 24px' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 32 }}>
+        <AIOrb style={avatarStyle} size={120} active />
+        <div style={{ textAlign: 'center', maxWidth: 320 }}>
+          <div style={{
+            fontSize: 12, fontWeight: 600, letterSpacing: 1.4, textTransform: 'uppercase',
+            color: C.lime, fontFamily: FONT_EN, marginBottom: 16,
+          }}>AI English Coach</div>
+          <div style={{
+            fontSize: 32, fontWeight: 700, letterSpacing: -0.8, lineHeight: 1.2,
+            color: C.text, fontFamily: FONT, marginBottom: 12,
+          }}>매일 영어로<br/>살아보세요</div>
+          <div style={{ fontSize: 15, color: C.text2, lineHeight: 1.55, fontFamily: FONT }}>
+            문제 푸는 앱이 아니에요.<br/>당신만 알아주는 AI 코치예요.
+          </div>
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <CTA onClick={onNext}>시작하기 →</CTA>
+        <button style={{
+          height: 44, background: 'transparent', border: 'none', color: C.text2,
+          fontSize: 14, fontFamily: FONT, cursor: 'pointer',
+        }}>이미 계정이 있어요</button>
+      </div>
+    </div>
+  );
+}
+
+function ScreenName({ name, setName, onNext, onBack }) {
+  return (
+    <>
+      <TopBar onBack={onBack} step={1} total={TOTAL_STEPS} />
+      <Screen>
+        <H1>이름을 알려주세요</H1>
+        <Sub>AI 코치가 당신을 부를 이름이에요.</Sub>
+        <div style={{
+          background: C.card, border: `1px solid ${C.borderHi}`, borderRadius: 16,
+          padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12,
+        }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Jay"
+            style={{
+              flex: 1, background: 'transparent', border: 'none', outline: 'none',
+              color: C.text, fontSize: 18, fontWeight: 500, fontFamily: FONT_EN, letterSpacing: -0.2,
+            }} />
+          <div style={{ fontSize: 12, color: C.text3, fontFamily: FONT_EN }}>{name.length}/20</div>
+        </div>
+        <div style={{ flex: 1 }} />
+        <CTA onClick={onNext} disabled={!name.trim()}>다음</CTA>
+      </Screen>
+    </>
+  );
+}
+
+const GOALS = [
+  { id: 'work', icon: '💼', label: '업무에 영어가 필요해요', sub: '회의, 이메일, 동료와 대화' },
+  { id: 'travel', icon: '✈️', label: '여행에서 자유롭고 싶어요', sub: '현지 사람과 자연스럽게' },
+  { id: 'career', icon: '🚀', label: '커리어를 넓히고 싶어요', sub: '이직, 글로벌 기회' },
+  { id: 'study', icon: '🎓', label: '시험 / 자격증 준비', sub: 'TOEIC, OPIc, IELTS' },
+  { id: 'fun', icon: '🎬', label: '그냥 잘하고 싶어요', sub: '미디어, 자기계발' },
+];
+
+function ScreenGoal({ value, setValue, onNext, onBack }) {
+  return (
+    <>
+      <TopBar onBack={onBack} step={2} total={TOTAL_STEPS} />
+      <Screen>
+        <H1>왜 영어를 배우고 싶나요?</H1>
+        <Sub>가장 큰 이유 하나만 골라주세요. 학습 방향이 달라져요.</Sub>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {GOALS.map((g) => (
+            <ChoiceCard key={g.id} {...g} selected={value === g.id} onClick={() => setValue(g.id)} />
+          ))}
+        </div>
+        <div style={{ height: 16 }} />
+        <div style={{ position: 'sticky', bottom: 0, background: C.bg, paddingTop: 12 }}>
+          <CTA onClick={onNext} disabled={!value}>다음</CTA>
+        </div>
+      </Screen>
+    </>
+  );
+}
+
+const JOBS = [
+  { id: 'dev', icon: '⌨️', label: '개발자 / 엔지니어' },
+  { id: 'pm', icon: '📊', label: '기획 / PM / 마케팅' },
+  { id: 'design', icon: '🎨', label: '디자인 / 크리에이티브' },
+  { id: 'biz', icon: '🤝', label: '영업 / 비즈니스' },
+  { id: 'student', icon: '📚', label: '학생' },
+  { id: 'other', icon: '✦', label: '그 외' },
+];
+
+function ScreenJob({ value, setValue, onNext, onBack }) {
+  return (
+    <>
+      <TopBar onBack={onBack} step={3} total={TOTAL_STEPS} />
+      <Screen>
+        <H1>어떤 일을 하시나요?</H1>
+        <Sub>직무에 맞는 단어와 상황을 더 자주 추천해요.</Sub>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {JOBS.map((j) => (
+            <ChoiceCard key={j.id} {...j} selected={value === j.id} onClick={() => setValue(j.id)} />
+          ))}
+        </div>
+        <div style={{ height: 16 }} />
+        <div style={{ position: 'sticky', bottom: 0, background: C.bg, paddingTop: 12 }}>
+          <CTA onClick={onNext} disabled={!value}>다음</CTA>
+        </div>
+      </Screen>
+    </>
+  );
+}
+
+const SITUATIONS = [
+  { id: 'meeting', icon: '🎙', label: '회의 / 발표' },
+  { id: 'smalltalk', icon: '☕', label: '스몰토크 / 동료와 대화' },
+  { id: 'email', icon: '✉️', label: '이메일 / 메시지' },
+  { id: 'interview', icon: '💬', label: '면접 / 1:1 미팅' },
+  { id: 'travel', icon: '✈️', label: '여행 / 일상 회화' },
+  { id: 'media', icon: '🎧', label: '뉴스 / 팟캐스트 듣기' },
+];
+
+function ScreenSituations({ value, setValue, onNext, onBack }) {
+  const toggle = (id) => {
+    setValue(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
+  };
+  return (
+    <>
+      <TopBar onBack={onBack} step={4} total={TOTAL_STEPS} />
+      <Screen>
+        <H1>어떤 상황에서 영어가 필요하세요?</H1>
+        <Sub>여러 개 선택할 수 있어요. AI가 그 상황의 표현을 더 자주 보여줘요.</Sub>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {SITUATIONS.map((s) => (
+            <ChoiceCard key={s.id} {...s} multi selected={value.includes(s.id)} onClick={() => toggle(s.id)} />
+          ))}
+        </div>
+        <div style={{ height: 16 }} />
+        <div style={{ position: 'sticky', bottom: 0, background: C.bg, paddingTop: 12 }}>
+          <CTA onClick={onNext} disabled={value.length === 0}>다음 ({value.length}개 선택)</CTA>
+        </div>
+      </Screen>
+    </>
+  );
+}
+
+function ScreenTestIntro({ onNext, onBack, avatarStyle }) {
+  return (
+    <>
+      <TopBar onBack={onBack} step={5} total={TOTAL_STEPS} />
+      <Screen>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 28 }}>
+          <AIOrb style={avatarStyle} size={88} active />
+          <div>
+            <H1>잠깐, 레벨을 확인할게요</H1>
+            <div style={{ fontSize: 15, color: C.text2, lineHeight: 1.6, fontFamily: FONT, maxWidth: 300, margin: '0 auto' }}>
+              짧은 문장 3개를 골라주세요.<br/>
+              약 <span style={{ color: C.lime, fontWeight: 600 }}>1분</span> 정도 걸려요.
+            </div>
+          </div>
+          <div style={{
+            background: C.card, border: `1px solid ${C.border}`, borderRadius: 16,
+            padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12,
+            alignSelf: 'stretch', textAlign: 'left',
+          }}>
+            {[
+              { n: '01', t: '자연스러운 문장 고르기' },
+              { n: '02', t: '간단한 문법 빈칸' },
+              { n: '03', t: '듣기 — 한 문장' },
+            ].map((r) => (
+              <div key={r.n} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, fontFamily: FONT_EN, letterSpacing: 0.6 }}>{r.n}</div>
+                <div style={{ fontSize: 14, color: C.text, fontFamily: FONT }}>{r.t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <CTA onClick={onNext}>레벨 테스트 시작</CTA>
+      </Screen>
+    </>
+  );
+}
+
+const TEST_QUESTIONS = [
+  {
+    prompt: '가장 자연스러운 문장을 골라주세요.',
+    en: 'Which sounds most natural?',
+    options: [
+      { id: 'a', text: 'I very like coffee in the morning.' },
+      { id: 'b', text: 'I really love coffee in the morning.' },
+      { id: 'c', text: 'I am liking coffee in morning.' },
+    ],
+  },
+  {
+    prompt: '빈칸에 알맞은 표현은?',
+    en: 'I _____ working from home for 3 years.',
+    options: [
+      { id: 'a', text: 'have been' },
+      { id: 'b', text: 'am' },
+      { id: 'c', text: 'was' },
+    ],
+  },
+  {
+    prompt: '들은 문장과 가장 가까운 의미는?',
+    en: '🔊 "Could you walk me through it?"',
+    options: [
+      { id: 'a', text: '함께 걸어가 줄 수 있나요?' },
+      { id: 'b', text: '하나씩 설명해 주실 수 있나요?' },
+      { id: 'c', text: '그것을 가져다 줄 수 있나요?' },
+    ],
+  },
+];
+
+function ScreenTestQ({ qIndex, value, setValue, onNext, onBack, isLast }) {
+  const q = TEST_QUESTIONS[qIndex];
+  const isAudio = q.en.startsWith('🔊');
+  return (
+    <>
+      <TopBar onBack={onBack} step={6} total={TOTAL_STEPS} />
+      <Screen>
+        <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, letterSpacing: 1.2, fontFamily: FONT_EN, marginBottom: 8 }}>
+          QUESTION {qIndex + 1} / {TEST_QUESTIONS.length}
+        </div>
+        <H1>{q.prompt}</H1>
+        {isAudio ? (
+          <div style={{
+            background: C.card, border: `1px solid ${C.border}`, borderRadius: 18,
+            padding: '20px 18px', marginBottom: 20,
+            display: 'flex', alignItems: 'center', gap: 14,
+          }}>
+            <button style={{
+              width: 44, height: 44, borderRadius: '50%', border: 'none',
+              background: C.lime, color: '#0B0B0F', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            }}>
+              <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5L12 7L3 12.5z" fill="currentColor"/></svg>
+            </button>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 2, height: 24 }}>
+              {[8,14,20,12,18,24,16,22,10,18,14,20,12,8,16,12,18,14,8].map((h, i) => (
+                <div key={i} style={{
+                  flex: 1, height: h,
+                  background: i < 6 ? C.lime : 'rgba(255,255,255,0.2)',
+                  borderRadius: 1,
+                }} />
+              ))}
+            </div>
+            <div style={{ fontSize: 12, color: C.text3, fontFamily: FONT_EN }}>0:03</div>
+          </div>
+        ) : (
+          <div style={{
+            background: C.card, border: `1px solid ${C.border}`, borderRadius: 18,
+            padding: '24px 22px', marginBottom: 20,
+            fontSize: 22, fontWeight: 500, color: C.text, lineHeight: 1.4,
+            fontFamily: FONT_EN, letterSpacing: -0.3,
+          }}>
+            {q.en.includes('_____') ? (
+              <span>
+                {q.en.split('_____')[0]}
+                <span style={{
+                  display: 'inline-block', minWidth: 80, height: 2, background: C.lime,
+                  verticalAlign: 'middle', margin: '0 6px',
+                }} />
+                {q.en.split('_____')[1]}
+              </span>
+            ) : q.en}
+          </div>
+        )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {q.options.map((o) => (
+            <button key={o.id} onClick={() => setValue(o.id)} style={{
+              width: '100%', textAlign: 'left',
+              background: value === o.id ? 'rgba(163,255,63,0.06)' : C.card,
+              border: `1px solid ${value === o.id ? C.lime : C.border}`,
+              borderRadius: 14, padding: '16px 18px',
+              display: 'flex', alignItems: 'center', gap: 14,
+              color: C.text, fontFamily: FONT_EN, fontSize: 15, cursor: 'pointer',
+              transition: 'all 0.15s', letterSpacing: -0.1,
+            }}>
+              <div style={{
+                width: 28, height: 28, borderRadius: 8,
+                background: value === o.id ? C.lime : 'rgba(255,255,255,0.04)',
+                color: value === o.id ? '#0B0B0F' : C.text2,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 12, fontWeight: 700, flexShrink: 0, fontFamily: FONT_EN,
+              }}>{o.id.toUpperCase()}</div>
+              <div style={{ flex: 1, fontFamily: o.text.match(/[가-힣]/) ? FONT : FONT_EN }}>{o.text}</div>
+            </button>
+          ))}
+        </div>
+        <div style={{ flex: 1, minHeight: 16 }} />
+        <div style={{ position: 'sticky', bottom: 0, background: C.bg, paddingTop: 12 }}>
+          <CTA onClick={onNext} disabled={!value}>{isLast ? '결과 확인' : '다음 문제'}</CTA>
+        </div>
+      </Screen>
+    </>
+  );
+}
+
+function ScreenAnalyzing({ onDone, avatarStyle }) {
+  const [step, setStep] = React.useState(0);
+  const lines = ['답변 분석 중...', '관심사 매칭 중...', '맞춤 학습 계획 생성 중...', '준비 완료!'];
+  React.useEffect(() => {
+    if (step < lines.length - 1) {
+      const t = setTimeout(() => setStep(step + 1), 850);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(onDone, 700);
+    return () => clearTimeout(t);
+  }, [step]);
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 32px', gap: 36 }}>
+      <AIOrb style={avatarStyle} size={120} active />
+      <div style={{ width: '100%', maxWidth: 280, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {lines.map((l, i) => (
+          <div key={i} style={{
+            display: 'flex', alignItems: 'center', gap: 12,
+            opacity: i <= step ? 1 : 0.25, transition: 'opacity 0.4s',
+          }}>
+            <div style={{
+              width: 18, height: 18, borderRadius: '50%',
+              border: `1.5px solid ${i <= step ? C.lime : 'rgba(255,255,255,0.2)'}`,
+              background: i < step ? C.lime : 'transparent',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            }}>
+              {i < step && (
+                <svg width="10" height="10" viewBox="0 0 10 10">
+                  <path d="M2 5L4 7L8 3" stroke="#0B0B0F" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              )}
+              {i === step && (
+                <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.lime, animation: 'pulse 1s ease-in-out infinite' }} />
+              )}
+            </div>
+            <div style={{ fontSize: 14, color: C.text, fontFamily: FONT, letterSpacing: -0.2 }}>{l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ScreenResult({ name, onNext, onBack, avatarStyle }) {
+  return (
+    <>
+      <TopBar onBack={onBack} step={8} total={TOTAL_STEPS} canBack={false} />
+      <Screen>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: C.lime, letterSpacing: 1.4, fontFamily: FONT_EN, textTransform: 'uppercase', marginBottom: 10 }}>YOUR LEVEL</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 6 }}>
+              <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: -2, color: C.text, fontFamily: FONT_EN, lineHeight: 1 }}>B1</div>
+              <div style={{ fontSize: 16, color: C.text2, fontFamily: FONT }}>Intermediate</div>
+            </div>
+            <div style={{ fontSize: 15, color: C.text2, lineHeight: 1.55, fontFamily: FONT }}>
+              {name || 'Jay'}님은 <span style={{ color: C.text, fontWeight: 600 }}>일상 대화</span>는 자신있고,<br/>
+              <span style={{ color: C.text, fontWeight: 600 }}>업무 표현</span>에서 자연스러움을 더 키울 수 있어요.
+            </div>
+          </div>
+
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 18, padding: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, fontFamily: FONT_EN, fontSize: 11, color: C.text3, letterSpacing: 0.4 }}>
+              <span>A1</span><span>A2</span><span style={{ color: C.lime, fontWeight: 700 }}>B1</span><span>B2</span><span>C1</span><span>C2</span>
+            </div>
+            <div style={{ height: 8, background: 'rgba(255,255,255,0.06)', borderRadius: 4, position: 'relative' }}>
+              <div style={{
+                width: '50%', height: '100%', borderRadius: 4,
+                background: `linear-gradient(90deg, ${C.lime}88, ${C.lime})`,
+                boxShadow: `0 0 16px ${C.lime}66`,
+              }} />
+              <div style={{
+                position: 'absolute', left: '50%', top: -4, width: 16, height: 16,
+                borderRadius: '50%', background: C.lime, border: '3px solid #0B0B0F',
+                transform: 'translateX(-50%)', boxShadow: `0 0 12px ${C.lime}`,
+              }} />
+            </div>
+          </div>
+
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 18, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <AIOrb style={avatarStyle} size={32} />
+              <div style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: FONT, letterSpacing: -0.2 }}>
+                {name || 'Jay'}님을 위한 학습 계획
+              </div>
+            </div>
+            {[
+              { k: '하루 목표', v: '15분', s: '회화 + 표현 1세트' },
+              { k: '집중 영역', v: '업무 회화', s: '회의, 이메일, 동료와 대화' },
+              { k: '주제', v: '개발자 일상', s: '코드 리뷰, 데일리 스탠드업' },
+            ].map((r, i) => (
+              <div key={i} style={{
+                display: 'flex', alignItems: 'flex-start', gap: 16,
+                paddingTop: i === 0 ? 0 : 12,
+                borderTop: i === 0 ? 'none' : `1px solid ${C.border}`,
+              }}>
+                <div style={{ width: 80, fontSize: 12, color: C.text3, fontFamily: FONT, paddingTop: 2 }}>{r.k}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: C.text, fontFamily: FONT, letterSpacing: -0.2 }}>{r.v}</div>
+                  <div style={{ fontSize: 12, color: C.text2, fontFamily: FONT, marginTop: 1 }}>{r.s}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ height: 20 }} />
+        <div style={{ position: 'sticky', bottom: 0, background: C.bg, paddingTop: 12 }}>
+          <CTA onClick={onNext}>홈으로 →</CTA>
+        </div>
+      </Screen>
+    </>
+  );
+}
+
+function ScreenHome({ name, onRestart, avatarStyle, onOpen }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+      <div style={{ padding: '20px 20px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <div style={{ fontSize: 13, color: C.text2, fontFamily: FONT, marginBottom: 2 }}>Good evening,</div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: C.text, fontFamily: FONT, letterSpacing: -0.4 }}>{name || 'Jay'} 👋</div>
+        </div>
+        <div style={{
+          width: 40, height: 40, borderRadius: '50%',
+          background: C.card, border: `1px solid ${C.border}`,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: C.text2, fontFamily: FONT_EN, fontWeight: 600, fontSize: 14,
+        }}>{(name || 'J')[0].toUpperCase()}</div>
+      </div>
+
+      <div style={{ padding: '0 20px 16px' }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 32, height: 32, borderRadius: 10, background: `${C.lime}1A`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>🔥</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: FONT, letterSpacing: -0.2 }}>
+              <span style={{ color: C.lime }}>1</span>일 연속 — 오늘이 시작이에요
+            </div>
+            <div style={{ fontSize: 11, color: C.text3, fontFamily: FONT }}>오늘 15분만 채우면 streak 시작!</div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ padding: '0 20px 16px' }}>
+        <div style={{
+          background: `linear-gradient(180deg, ${C.cardHi}, ${C.card})`,
+          border: `1px solid ${C.borderHi}`, borderRadius: 22,
+          padding: 22, position: 'relative', overflow: 'hidden',
+        }}>
+          <div style={{
+            position: 'absolute', top: -40, right: -40, width: 200, height: 200,
+            background: `radial-gradient(circle, ${C.lime}1F, transparent 60%)`, pointerEvents: 'none',
+          }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <AIOrb style={avatarStyle} size={32} active />
+            <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, letterSpacing: 1, fontFamily: FONT_EN, textTransform: 'uppercase' }}>AI Coach · Today</div>
+          </div>
+          <div style={{ fontSize: 19, fontWeight: 600, color: C.text, fontFamily: FONT, lineHeight: 1.4, letterSpacing: -0.3, marginBottom: 6 }}>
+            오늘은 <span style={{ color: C.lime }}>스탠드업 회의</span> 표현을<br/>같이 연습해볼까요?
+          </div>
+          <div style={{ fontSize: 13, color: C.text2, fontFamily: FONT, lineHeight: 1.5, marginBottom: 18 }}>
+            "Yesterday I worked on..." 같은 어제 한 일을 자연스럽게 말하는 패턴이에요.
+          </div>
+          <div style={{
+            background: C.lime, color: '#0B0B0F', borderRadius: 12,
+            padding: '10px 14px', display: 'inline-flex', alignItems: 'center', gap: 6,
+            fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: 'pointer', letterSpacing: -0.1,
+          }}>바로 시작 — 5분 →</div>
+        </div>
+      </div>
+
+      <div style={{ padding: '0 20px 12px' }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: C.text3, letterSpacing: 1, fontFamily: FONT_EN, textTransform: 'uppercase', marginBottom: 10 }}>QUICK START</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {[
+            { icon: '💬', t: '회화 시작', s: 'AI와 대화', k: 'chat' },
+            { icon: '🎤', t: '쉐도잉', s: '발음 연습', k: 'shadow' },
+            { icon: '📝', t: 'Daily TOEIC', s: 'B1 맞춤 10문제', k: 'toeic' },
+            { icon: '✏️', t: '영어 일기', s: '오늘의 글', k: 'diary' },
+            { icon: '✨', t: '오늘 표현', s: '5문장', k: 'phrases' },
+          ].map((a, i) => (
+            <div key={i} onClick={() => onOpen && onOpen(a.k)} style={{
+              background: C.card, border: `1px solid ${C.border}`, borderRadius: 16,
+              padding: '14px 14px 16px', cursor: 'pointer', transition: 'border-color 0.15s',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.borderColor = C.lime + '66'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.borderColor = C.border; }}>
+              <div style={{ fontSize: 22, marginBottom: 10 }}>{a.icon}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: FONT, letterSpacing: -0.2 }}>{a.t}</div>
+              <div style={{ fontSize: 11, color: C.text3, fontFamily: FONT, marginTop: 1 }}>{a.s}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ padding: '8px 20px 20px' }}>
+        <button onClick={onRestart} style={{
+          width: '100%', height: 40, background: 'transparent',
+          border: `1px solid ${C.border}`, borderRadius: 12, color: C.text3,
+          fontSize: 12, fontFamily: FONT, cursor: 'pointer', letterSpacing: 0.2,
+        }}>↺ 온보딩 처음부터 다시 보기</button>
+      </div>
+
+      <div style={{ marginTop: 'auto', borderTop: `1px solid ${C.border}`, padding: '10px 20px 4px', display: 'flex', justifyContent: 'space-around' }}>
+        {[{ i: '⌂', l: 'Home', active: true }, { i: '◎', l: 'Learn' }, { i: '◐', l: 'Stats' }, { i: '○', l: 'Me' }].map((t, i) => (
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: t.active ? C.lime : C.text3, padding: '4px 12px' }}>
+            <div style={{ fontSize: 18, fontFamily: FONT_EN }}>{t.i}</div>
+            <div style={{ fontSize: 10, fontFamily: FONT_EN, fontWeight: 600, letterSpacing: 0.4 }}>{t.l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// FEATURE SCREENS
+// ═══════════════════════════════════════════════
+function FeatureTopBar({ title, sub, onBack, right }) {
+  return (
+    <div style={{ padding: '8px 16px 14px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}>
+      <button onClick={onBack} style={{
+        width: 36, height: 36, borderRadius: 12, background: 'transparent', border: 'none',
+        color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0,
+      }}>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <path d="M12 5L7 10L12 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </button>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: C.text, fontFamily: FONT, letterSpacing: -0.2, lineHeight: 1.2 }}>{title}</div>
+        {sub && <div style={{ fontSize: 11, color: C.text3, fontFamily: FONT, marginTop: 1 }}>{sub}</div>}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+const CHAT_SCRIPT = [
+  { who: 'ai', text: "Morning Jay. Ready for today's standup practice?", ko: '오늘 스탠드업 연습 준비됐어요?' },
+  { who: 'user', text: 'Yes, I am ready.' },
+  { who: 'ai', text: "Great. Tell me what you worked on yesterday.", ko: '어제 뭐 했는지 말해주세요.' },
+  { who: 'user', text: 'I very fix bug on login page.', correction: { fixed: 'I fixed a bug on the login page.', note: '"very fix" → 과거형 동사로. 관사 "a / the" 잊지 마세요.' } },
+  { who: 'ai', text: "Nice. And what's on your plate today?", ko: '오늘은 뭐 할 거예요?' },
+];
+
+function ScreenChat({ avatarStyle, onBack }) {
+  const [visible, setVisible] = React.useState(3);
+  const [input, setInput] = React.useState('');
+  const scrollRef = React.useRef(null);
+  React.useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [visible]);
+  const sendMore = () => { setVisible((v) => Math.min(CHAT_SCRIPT.length, v + 1)); setInput(''); };
+
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <FeatureTopBar title="Daily Standup" sub="B1 · 업무 회화 · 5분" onBack={onBack}
+        right={
+          <div style={{ padding: '5px 10px', borderRadius: 999, background: 'rgba(163,255,63,0.1)', color: C.lime, fontSize: 11, fontFamily: FONT_EN, fontWeight: 600, letterSpacing: 0.4, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: C.lime, animation: 'pulse 1.6s ease-in-out infinite', display: 'inline-block' }} />
+            LIVE
+          </div>
+        }
+      />
+      <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 8px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {CHAT_SCRIPT.slice(0, visible).map((m, i) => (
+          <div key={i} className="screen-fade" style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexDirection: m.who === 'user' ? 'row-reverse' : 'row' }}>
+            {m.who === 'ai' && <div style={{ flexShrink: 0 }}><AIOrb style={avatarStyle} size={26} /></div>}
+            <div style={{ maxWidth: '78%', display: 'flex', flexDirection: 'column', gap: 6, alignItems: m.who === 'user' ? 'flex-end' : 'flex-start' }}>
+              <div style={{
+                background: m.who === 'user' ? C.lime : C.card,
+                color: m.who === 'user' ? '#0B0B0F' : C.text,
+                border: m.who === 'user' ? 'none' : `1px solid ${C.border}`,
+                borderRadius: 18,
+                borderBottomRightRadius: m.who === 'user' ? 6 : 18,
+                borderBottomLeftRadius: m.who === 'ai' ? 6 : 18,
+                padding: '10px 14px', fontSize: 15, fontFamily: FONT_EN, lineHeight: 1.45,
+                letterSpacing: -0.1, fontWeight: m.who === 'user' ? 600 : 400,
+              }}>{m.text}</div>
+              {m.who === 'ai' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
+                  <button style={{ width: 22, height: 22, borderRadius: '50%', border: `1px solid ${C.border}`, background: 'rgba(255,255,255,0.04)', color: C.text2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+                    <svg width="9" height="9" viewBox="0 0 9 9"><path d="M2 1L8 4.5L2 8z" fill="currentColor"/></svg>
+                  </button>
+                  {m.ko && <div style={{ fontSize: 11, color: C.text3, fontFamily: FONT }}>{m.ko}</div>}
+                </div>
+              )}
+              {m.correction && (
+                <div style={{ marginTop: 4, alignSelf: 'flex-end', background: `${C.lime}0F`, border: `1px solid ${C.lime}33`, borderRadius: 14, padding: '10px 12px', maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1L11 11H1L6 1z" fill={C.lime}/></svg>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: C.lime, letterSpacing: 0.8, fontFamily: FONT_EN }}>MORE NATURAL</div>
+                  </div>
+                  <div style={{ fontSize: 14, color: C.text, fontFamily: FONT_EN, fontWeight: 500, letterSpacing: -0.1 }}>{m.correction.fixed}</div>
+                  <div style={{ fontSize: 12, color: C.text2, fontFamily: FONT, lineHeight: 1.45 }}>{m.correction.note}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {visible === CHAT_SCRIPT.length && (
+        <div style={{ padding: '4px 16px 8px', display: 'flex', gap: 6, overflowX: 'auto' }}>
+          {["I'll review a PR", "Working on a new feature", "I have a meeting"].map((s, i) => (
+            <button key={i} onClick={sendMore} style={{ flexShrink: 0, padding: '8px 12px', borderRadius: 999, background: C.card, border: `1px solid ${C.border}`, color: C.text2, fontSize: 12, fontFamily: FONT_EN, cursor: 'pointer', whiteSpace: 'nowrap' }}>{s}</button>
+          ))}
+        </div>
+      )}
+      <div style={{ padding: '8px 12px 12px', borderTop: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <button style={{ width: 40, height: 40, borderRadius: 12, background: C.card, border: `1px solid ${C.border}`, color: C.text2, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0 }}>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1V13M4 8L9 13L14 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
+        <div style={{ flex: 1, height: 40, borderRadius: 12, background: C.card, border: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', padding: '0 14px' }}>
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type in English..."
+            style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: C.text, fontSize: 14, fontFamily: FONT_EN }} />
+        </div>
+        <button onClick={sendMore} style={{ width: 40, height: 40, borderRadius: 12, background: C.lime, border: 'none', color: '#0B0B0F', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, flexShrink: 0, boxShadow: `0 4px 12px ${C.lime}33` }}>
+          <svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ScreenShadowing({ onBack }) {
+  const [recording, setRecording] = React.useState(false);
+  const [showResult, setShowResult] = React.useState(true);
+  const bars = React.useMemo(() => Array.from({ length: 38 }, (_, i) => {
+    const seed = Math.sin(i * 1.7) * 0.5 + Math.sin(i * 0.4) * 0.3 + 0.5;
+    return Math.max(0.15, Math.min(1, seed));
+  }), []);
+
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <FeatureTopBar title="쉐도잉" sub="문장 1 / 5 · 발음 코칭" onBack={onBack} />
+      <div style={{ flex: 1, overflowY: 'auto', padding: '20px 20px 12px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: '20px 20px 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: C.text3, letterSpacing: 1, fontFamily: FONT_EN }}>TODAY'S SENTENCE</div>
+            <button style={{ padding: '5px 10px', borderRadius: 999, background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}`, color: C.text2, fontSize: 11, fontFamily: FONT_EN, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <svg width="9" height="9" viewBox="0 0 9 9"><path d="M2 1L8 4.5L2 8z" fill="currentColor"/></svg>
+              0.8x
+            </button>
+          </div>
+          <div style={{ fontSize: 22, fontWeight: 500, color: C.text, fontFamily: FONT_EN, lineHeight: 1.45, letterSpacing: -0.3 }}>
+            "I've been <span style={{ color: C.lime, borderBottom: `1px dashed ${C.lime}66` }}>working on</span> this feature for the past few days."
+          </div>
+          <div style={{ marginTop: 12, fontSize: 13, color: C.text2, fontFamily: FONT, lineHeight: 1.5 }}>
+            업무 진행 상황을 자연스럽게 말할 때 쓰는 현재완료진행형이에요.
+          </div>
+        </div>
+
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 22, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 3, height: 70, width: '100%', justifyContent: 'center' }}>
+            {bars.map((b, i) => (
+              <div key={i} style={{
+                width: 3, height: `${b * 100}%`,
+                background: i < 26 ? C.lime : 'rgba(255,255,255,0.15)', borderRadius: 2,
+                animation: recording ? `pulse 1s ease-in-out infinite ${i * 30}ms` : 'none',
+              }} />
+            ))}
+          </div>
+          <button onClick={() => setRecording(!recording)} style={{
+            width: 72, height: 72, borderRadius: '50%', border: 'none',
+            background: recording ? '#ff5a5a' : C.lime, color: '#0B0B0F',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+            boxShadow: `0 8px 24px ${recording ? '#ff5a5a44' : C.lime + '44'}`,
+          }}>
+            {recording ? (
+              <div style={{ width: 22, height: 22, borderRadius: 4, background: '#fff' }} />
+            ) : (
+              <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                <rect x="9" y="3" width="8" height="14" rx="4" fill="currentColor"/>
+                <path d="M5 12V13C5 17.4 8.6 21 13 21M21 12V13C21 17.4 17.4 21 13 21M13 21V24" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            )}
+          </button>
+          <div style={{ fontSize: 12, color: C.text3, fontFamily: FONT, letterSpacing: 0.2 }}>
+            {recording ? '녹음 중... 다 말하면 한 번 더 탭' : '버튼을 누르고 따라 읽어보세요'}
+          </div>
+        </div>
+
+        {showResult && (
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+              <div style={{ fontSize: 36, fontWeight: 700, color: C.lime, fontFamily: FONT_EN, letterSpacing: -1.5, lineHeight: 1 }}>87</div>
+              <div style={{ fontSize: 13, color: C.text2, fontFamily: FONT }}>/ 100 — Good!</div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {[
+                { k: '속도', v: 92, n: '자연스러움' },
+                { k: '억양', v: 84, n: '조금 더 부드럽게' },
+                { k: '강세', v: 78, n: '"working" 강세 주기' },
+                { k: '자연스러움', v: 90, n: '거의 원어민 톤' },
+              ].map((m, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 70, fontSize: 12, color: C.text2, fontFamily: FONT }}>{m.k}</div>
+                  <div style={{ flex: 1, height: 4, background: 'rgba(255,255,255,0.06)', borderRadius: 2, overflow: 'hidden' }}>
+                    <div style={{ width: `${m.v}%`, height: '100%', background: m.v >= 85 ? C.lime : m.v >= 75 ? C.sky : '#ff9b5a', borderRadius: 2 }} />
+                  </div>
+                  <div style={{ width: 30, fontSize: 12, color: C.text, fontFamily: FONT_EN, fontWeight: 600, textAlign: 'right' }}>{m.v}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize: 12, color: C.text2, fontFamily: FONT, lineHeight: 1.5, paddingTop: 4, borderTop: `1px solid ${C.border}` }}>
+              💡 <span style={{ color: C.text }}>"working"</span>의 강세를 조금 더 주면 훨씬 자연스러워요.
+            </div>
+          </div>
+        )}
+      </div>
+      <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, flexShrink: 0 }}>
+        <button onClick={() => setShowResult(false)} style={{ flex: 1, height: 50, borderRadius: 14, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer' }}>다시 시도</button>
+        <button style={{ flex: 2, height: 50, borderRadius: 14, border: 'none', background: C.lime, color: '#0B0B0F', fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer', boxShadow: `0 6px 20px ${C.lime}33` }}>다음 문장 →</button>
+      </div>
+    </div>
+  );
+}
+
+function ScreenDiary({ avatarStyle, onBack }) {
+  const [text, setText] = React.useState("Today I had a long meeting with the design team. We discuss about new onboarding flow for almost two hours. I felt little tired but it was productive.");
+  const [analyzed, setAnalyzed] = React.useState(true);
+
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <FeatureTopBar title="영어 일기" sub="2026년 5월 9일 · 토요일" onBack={onBack}
+        right={<div style={{ fontSize: 11, color: C.text3, fontFamily: FONT_EN, padding: '5px 10px' }}>{text.split(/\s+/).filter(Boolean).length} words</div>}
+      />
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px 12px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <textarea value={text} onChange={(e) => setText(e.target.value)}
+          placeholder="오늘 있었던 일을 영어로 적어보세요."
+          style={{ width: '100%', minHeight: 140, boxSizing: 'border-box', background: 'transparent', border: 'none', outline: 'none', resize: 'none', color: C.text, fontSize: 15, fontFamily: FONT_EN, lineHeight: 1.65, letterSpacing: -0.1, padding: 0 }} />
+
+        {analyzed && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 6, borderTop: `1px solid ${C.border}` }}>
+              <AIOrb style={avatarStyle} size={22} />
+              <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, letterSpacing: 1, fontFamily: FONT_EN }}>AI ANALYSIS</div>
+            </div>
+            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ width: 14, height: 14, borderRadius: 4, background: '#ff9b5a22', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: 4, height: 4, borderRadius: '50%', background: '#ff9b5a' }} />
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: '#ff9b5a', letterSpacing: 0.6, fontFamily: FONT_EN }}>GRAMMAR · 2개 발견</div>
+              </div>
+              <div style={{ fontSize: 13, fontFamily: FONT_EN, lineHeight: 1.5 }}>
+                <span style={{ color: '#ff9b5a', textDecoration: 'line-through', textDecorationColor: '#ff9b5a88' }}>discuss about</span>
+                <span style={{ color: C.text2 }}> → </span>
+                <span style={{ color: C.lime, fontWeight: 600 }}>discussed</span>
+              </div>
+              <div style={{ fontSize: 12, color: C.text2, fontFamily: FONT, lineHeight: 1.5 }}>
+                "discuss"는 타동사라 about이 안 들어가요. 그리고 과거 시제로!
+              </div>
+            </div>
+            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ width: 14, height: 14, borderRadius: 4, background: `${C.lime}22`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="8" height="8" viewBox="0 0 8 8"><path d="M4 0L5 3L8 4L5 5L4 8L3 5L0 4L3 3z" fill={C.lime}/></svg>
+                </div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, letterSpacing: 0.6, fontFamily: FONT_EN }}>NATIVE EXPRESSION</div>
+              </div>
+              <div style={{ fontSize: 13, fontFamily: FONT_EN, lineHeight: 1.5 }}>
+                <span style={{ color: C.text2 }}>"I felt little tired"</span>
+                <span style={{ color: C.text3 }}> → </span>
+                <span style={{ color: C.text, fontWeight: 600 }}>"I felt a bit drained"</span>
+              </div>
+              <div style={{ fontSize: 12, color: C.text2, fontFamily: FONT, lineHeight: 1.5 }}>회의 후 피곤한 느낌엔 "drained"가 더 자연스러워요.</div>
+            </div>
+            <div style={{ background: `${C.lime}0A`, border: `1px solid ${C.lime}33`, borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, letterSpacing: 0.6, fontFamily: FONT_EN }}>오늘의 배움</div>
+              <div style={{ fontSize: 14, color: C.text, fontFamily: FONT, fontWeight: 600, letterSpacing: -0.2 }}>discuss + 목적어 (about ❌)</div>
+              <div style={{ fontSize: 12, color: C.text2, fontFamily: FONT, lineHeight: 1.5 }}>내일 회화 카드에서 한 번 더 만나볼게요.</div>
+            </div>
+          </div>
+        )}
+      </div>
+      <div style={{ padding: '8px 16px 12px', flexShrink: 0 }}>
+        <button onClick={() => setAnalyzed(true)} style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: C.lime, color: '#0B0B0F', fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer', boxShadow: `0 6px 20px ${C.lime}33` }}>
+          {analyzed ? '저장하기' : 'AI에게 분석 요청'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const PHRASES = [
+  { en: "Let me get back to you on that.", ko: "그건 다시 알려드릴게요.", tag: '회의', mine: false },
+  { en: "I'm on it.", ko: "지금 처리하고 있어요.", tag: '업무', mine: true },
+  { en: "Could you walk me through it?", ko: "하나씩 설명해 주실 수 있나요?", tag: '회의', mine: false },
+  { en: "It slipped my mind.", ko: "깜빡했어요.", tag: '일상', mine: false },
+  { en: "That's a fair point.", ko: "일리 있는 지적이에요.", tag: '회의', mine: false },
+];
+
+function ScreenPhrases({ onBack }) {
+  const [idx, setIdx] = React.useState(0);
+  const [revealed, setRevealed] = React.useState(false);
+  const [saved, setSaved] = React.useState(PHRASES.map((p) => p.mine));
+  const p = PHRASES[idx];
+  const next = () => { setRevealed(false); setIdx((i) => (i + 1) % PHRASES.length); };
+  const toggleSave = () => { const ns = [...saved]; ns[idx] = !ns[idx]; setSaved(ns); };
+
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <FeatureTopBar title="오늘 표현" sub={`${idx + 1} / ${PHRASES.length} · 업무 회화`} onBack={onBack} />
+      <div style={{ padding: '10px 18px 0', display: 'flex', gap: 4, flexShrink: 0 }}>
+        {PHRASES.map((_, i) => (
+          <div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= idx ? C.lime : 'rgba(255,255,255,0.08)', transition: 'background 0.3s' }} />
+        ))}
+      </div>
+      <div style={{ flex: 1, padding: '20px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div onClick={() => setRevealed(!revealed)} style={{
+          flex: 1, minHeight: 0,
+          background: `linear-gradient(180deg, ${C.cardHi}, ${C.card})`,
+          border: `1px solid ${C.borderHi}`, borderRadius: 24,
+          padding: '28px 24px', cursor: 'pointer',
+          display: 'flex', flexDirection: 'column', gap: 18, position: 'relative', overflow: 'hidden',
+        }}>
+          <div style={{ position: 'absolute', top: -50, right: -50, width: 200, height: 200, background: `radial-gradient(circle, ${C.lime}1A, transparent 60%)`, pointerEvents: 'none' }} />
+          <div style={{ display: 'inline-flex', alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,0.06)', border: `1px solid ${C.border}`, fontSize: 11, fontFamily: FONT, color: C.text2, fontWeight: 500, whiteSpace: 'nowrap' }}>{p.tag}</div>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 16 }}>
+            <div style={{ fontSize: 28, fontWeight: 600, color: C.text, fontFamily: FONT_EN, lineHeight: 1.3, letterSpacing: -0.6 }}>"{p.en}"</div>
+            {revealed ? (
+              <div className="screen-fade" style={{ fontSize: 17, color: C.text2, fontFamily: FONT, fontWeight: 500, letterSpacing: -0.2 }}>{p.ko}</div>
+            ) : (
+              <div style={{ fontSize: 12, color: C.text3, fontFamily: FONT, letterSpacing: 0.4, textTransform: 'uppercase', fontWeight: 600 }}>탭해서 뜻 보기</div>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <button onClick={(e) => e.stopPropagation()} style={{ padding: '8px 14px', borderRadius: 999, border: `1px solid ${C.border}`, background: 'rgba(0,0,0,0.4)', color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontFamily: FONT_EN, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <svg width="11" height="11" viewBox="0 0 11 11"><path d="M2 1L9 5.5L2 10z" fill="currentColor"/></svg>
+              듣기
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); toggleSave(); }} style={{ width: 38, height: 38, borderRadius: 12, border: `1px solid ${saved[idx] ? C.lime : C.border}`, background: saved[idx] ? `${C.lime}1A` : 'rgba(0,0,0,0.4)', color: saved[idx] ? C.lime : C.text2, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill={saved[idx] ? 'currentColor' : 'none'}>
+                <path d="M3 1.5V12.5L7 9.5L11 12.5V1.5z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: C.text3, letterSpacing: 0.6, fontFamily: FONT_EN, textTransform: 'uppercase' }}>EXAMPLE</div>
+          <div style={{ fontSize: 14, color: C.text, fontFamily: FONT_EN, lineHeight: 1.5, letterSpacing: -0.1 }}>
+            "We don't have the numbers yet — <span style={{ color: C.lime }}>let me get back to you on that</span>."
+          </div>
+        </div>
+      </div>
+      <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, flexShrink: 0 }}>
+        <button style={{ flex: 1, height: 50, borderRadius: 14, border: `1px solid ${C.border}`, background: C.card, color: C.text2, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer' }}>모르겠어요</button>
+        <button onClick={next} style={{ flex: 2, height: 50, borderRadius: 14, border: 'none', background: C.lime, color: '#0B0B0F', fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer', boxShadow: `0 6px 20px ${C.lime}33` }}>외웠어요 →</button>
+      </div>
+    </div>
+  );
+}
+
+const TOEIC_QUESTIONS = [
+  { part: 'PART 5', type: '단문 빈칸', stem: 'The marketing team _____ the campaign by next Friday.', options: [{ id: 'A', t: 'will have completed' }, { id: 'B', t: 'completes' }, { id: 'C', t: 'has completed' }, { id: 'D', t: 'completing' }], correct: 'A', note: '"by next Friday" 미래 완료 — will have + p.p.' },
+  { part: 'PART 5', type: '어휘', stem: 'Please _____ to the attached file for further details.', options: [{ id: 'A', t: 'remind' }, { id: 'B', t: 'refer' }, { id: 'C', t: 'review' }, { id: 'D', t: 'reply' }], correct: 'B', note: '"refer to ~" 는 토익 단골 표현이에요.' },
+  { part: 'PART 6', type: '문맥 문법', stem: 'Although the proposal seemed promising, the committee decided _____ it.', options: [{ id: 'A', t: 'reject' }, { id: 'B', t: 'rejecting' }, { id: 'C', t: 'to reject' }, { id: 'D', t: 'rejected' }], correct: 'C', note: 'decide + to부정사.' },
+];
+
+function ScreenToeic({ onBack, avatarStyle, level = 'B1' }) {
+  const [idx, setIdx] = React.useState(0);
+  const [picked, setPicked] = React.useState(null);
+  const [results, setResults] = React.useState([]);
+  const [done, setDone] = React.useState(false);
+  const TOTAL = 10;
+  const SHOWN = TOEIC_QUESTIONS.length;
+  const q = TOEIC_QUESTIONS[idx % SHOWN];
+  const submitted = picked !== null && results.length > idx;
+
+  const submit = () => {
+    if (picked === null) return;
+    setResults([...results, { correct: picked === q.correct, picked }]);
+  };
+  const next = () => {
+    if (idx + 1 >= TOTAL) { setDone(true); return; }
+    setIdx(idx + 1); setPicked(null);
+  };
+  const restart = () => { setIdx(0); setPicked(null); setResults([]); setDone(false); };
+
+  if (done) {
+    const correctCount = results.filter((r) => r.correct).length;
+    const pct = Math.round((correctCount / TOTAL) * 100);
+    return (
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <FeatureTopBar title="오늘의 결과" sub={`Daily TOEIC · ${level} 레벨`} onBack={onBack} />
+        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ background: `linear-gradient(180deg, ${C.cardHi}, ${C.card})`, border: `1px solid ${C.borderHi}`, borderRadius: 22, padding: 22, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, letterSpacing: 1.4, fontFamily: FONT_EN }}>TODAY'S SCORE</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <div style={{ fontSize: 64, fontWeight: 700, color: C.text, fontFamily: FONT_EN, letterSpacing: -2.5, lineHeight: 1 }}>{correctCount}</div>
+              <div style={{ fontSize: 22, color: C.text3, fontFamily: FONT_EN, fontWeight: 500 }}>/ {TOTAL}</div>
+            </div>
+            <div style={{ fontSize: 14, color: C.text2, fontFamily: FONT, marginTop: 4 }}>
+              정답률 <span style={{ color: C.lime, fontWeight: 600 }}>{pct}%</span> · 약 4분 소요
+            </div>
+          </div>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 16 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: C.text3, letterSpacing: 0.8, fontFamily: FONT_EN, marginBottom: 10 }}>BREAKDOWN</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 6 }}>
+              {Array.from({ length: TOTAL }).map((_, i) => {
+                const r = results[i];
+                return (
+                  <div key={i} style={{ height: 28, borderRadius: 6, background: !r ? 'rgba(255,255,255,0.04)' : (r.correct ? `${C.lime}33` : '#ff5a5a33'), border: `1px solid ${!r ? C.border : (r.correct ? C.lime : '#ff5a5a')}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontFamily: FONT_EN, fontWeight: 700, color: !r ? C.text3 : (r.correct ? C.lime : '#ff8b8b') }}>{i + 1}</div>
+                );
+              })}
+            </div>
+          </div>
+          <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <AIOrb style={avatarStyle} size={24} />
+              <div style={{ fontSize: 11, fontWeight: 600, color: C.lime, letterSpacing: 0.8, fontFamily: FONT_EN }}>AI 코멘트</div>
+            </div>
+            <div style={{ fontSize: 14, color: C.text, fontFamily: FONT, lineHeight: 1.55, letterSpacing: -0.1 }}>
+              시제 문제는 거의 다 맞췄어요. <span style={{ color: C.lime }}>전치사 어휘</span> 쪽이 약하니, 내일은 그쪽 5문제를 더 넣어볼게요.
+            </div>
+          </div>
+        </div>
+        <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, flexShrink: 0 }}>
+          <button onClick={restart} style={{ flex: 1, height: 50, borderRadius: 14, border: `1px solid ${C.border}`, background: C.card, color: C.text2, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer' }}>다시 풀기</button>
+          <button onClick={onBack} style={{ flex: 2, height: 50, borderRadius: 14, border: 'none', background: C.lime, color: '#0B0B0F', fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer', boxShadow: `0 6px 20px ${C.lime}33` }}>홈으로 →</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <FeatureTopBar title="Daily TOEIC" sub={`${level} 맞춤 · 매일 10문제`} onBack={onBack}
+        right={<div style={{ padding: '5px 10px', borderRadius: 999, background: 'rgba(255,255,255,0.04)', border: `1px solid ${C.border}`, color: C.text2, fontSize: 11, fontFamily: FONT_EN, fontWeight: 600, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>{idx + 1} / {TOTAL}</div>}
+      />
+      <div style={{ padding: '10px 18px 0', display: 'flex', gap: 4, flexShrink: 0 }}>
+        {Array.from({ length: TOTAL }).map((_, i) => (
+          <div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i < idx ? (results[i]?.correct ? C.lime : '#ff5a5a') : (i === idx ? C.lime : 'rgba(255,255,255,0.08)'), opacity: i === idx ? 0.7 : 1, transition: 'background 0.3s' }} />
+        ))}
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '20px 18px 8px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ padding: '4px 10px', borderRadius: 6, background: `${C.lime}1A`, color: C.lime, fontSize: 10, fontFamily: FONT_EN, fontWeight: 700, letterSpacing: 0.8 }}>{q.part}</div>
+          <div style={{ fontSize: 11, color: C.text3, fontFamily: FONT, letterSpacing: 0.2, whiteSpace: 'nowrap', flexShrink: 0 }}>{q.type}</div>
+        </div>
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 18, padding: '20px 20px', fontSize: 18, fontWeight: 500, color: C.text, fontFamily: FONT_EN, lineHeight: 1.55, letterSpacing: -0.2 }}>
+          {q.stem.includes('_____') ? (
+            <>
+              {q.stem.split('_____')[0]}
+              <span style={{ display: 'inline-block', minWidth: 64, borderBottom: `2px solid ${C.lime}`, padding: '0 8px', color: submitted ? C.lime : 'transparent', textAlign: 'center', fontWeight: 600 }}>
+                {submitted ? q.options.find((o) => o.id === q.correct)?.t : '·'}
+              </span>
+              {q.stem.split('_____')[1]}
+            </>
+          ) : q.stem}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {q.options.map((o) => {
+            const isPicked = picked === o.id;
+            const isCorrect = o.id === q.correct;
+            let bg = C.card, border = C.border, badgeBg = 'rgba(255,255,255,0.04)', badgeFg = C.text2;
+            if (submitted) {
+              if (isCorrect) { bg = `${C.lime}10`; border = C.lime; badgeBg = C.lime; badgeFg = '#0B0B0F'; }
+              else if (isPicked) { bg = '#ff5a5a14'; border = '#ff5a5a'; badgeBg = '#ff5a5a'; badgeFg = '#fff'; }
+            } else if (isPicked) {
+              bg = `${C.lime}0C`; border = C.lime; badgeBg = C.lime; badgeFg = '#0B0B0F';
+            }
+            return (
+              <button key={o.id} onClick={() => !submitted && setPicked(o.id)} disabled={submitted} style={{ width: '100%', textAlign: 'left', background: bg, border: `1px solid ${border}`, borderRadius: 14, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, color: C.text, fontFamily: FONT_EN, fontSize: 15, cursor: submitted ? 'default' : 'pointer', transition: 'all 0.15s', letterSpacing: -0.1 }}>
+                <div style={{ width: 28, height: 28, borderRadius: 8, background: badgeBg, color: badgeFg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{o.id}</div>
+                <div style={{ flex: 1 }}>{o.t}</div>
+                {submitted && isCorrect && <svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8L7 12L13 4" stroke={C.lime} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+                {submitted && isPicked && !isCorrect && <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 3L11 11M11 3L3 11" stroke="#ff5a5a" strokeWidth="2" strokeLinecap="round"/></svg>}
+              </button>
+            );
+          })}
+        </div>
+        {submitted && (
+          <div className="screen-fade" style={{ background: results[idx]?.correct ? `${C.lime}0A` : '#ff5a5a0F', border: `1px solid ${results[idx]?.correct ? `${C.lime}33` : '#ff5a5a44'}`, borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.8, fontFamily: FONT_EN, color: results[idx]?.correct ? C.lime : '#ff8b8b' }}>
+              {results[idx]?.correct ? '정답!' : '아쉬워요'}  ·  ANSWER: {q.correct}
+            </div>
+            <div style={{ fontSize: 13, color: C.text, fontFamily: FONT, lineHeight: 1.55 }}>{q.note}</div>
+          </div>
+        )}
+      </div>
+      <div style={{ padding: '8px 16px 12px', flexShrink: 0 }}>
+        {submitted ? (
+          <button onClick={next} style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: C.lime, color: '#0B0B0F', fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: 'pointer', boxShadow: `0 6px 20px ${C.lime}33` }}>
+            {idx + 1 >= TOTAL ? '결과 보기 →' : '다음 문제 →'}
+          </button>
+        ) : (
+          <button onClick={submit} disabled={!picked} style={{ width: '100%', height: 50, borderRadius: 14, border: 'none', background: picked ? C.lime : 'rgba(255,255,255,0.06)', color: picked ? '#0B0B0F' : C.text3, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: picked ? 'pointer' : 'default', boxShadow: picked ? `0 6px 20px ${C.lime}33` : 'none' }}>제출</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════
+// ROOT APP
+// ═══════════════════════════════════════════════
+const SCENE_LABELS = [
+  'WELCOME', 'NAME', 'GOAL', 'JOB', 'SITUATIONS',
+  'LEVEL TEST · INTRO', 'LEVEL TEST · Q1', 'LEVEL TEST · Q2', 'LEVEL TEST · Q3',
+  'ANALYZING', 'RESULT', 'HOME',
+  'CHAT · AI 회화', 'SHADOWING', 'DIARY · 영어 일기', "TODAY'S PHRASES", 'DAILY TOEIC'
+];
+const FEATURE_SCENE = { chat: 12, shadow: 13, diary: 14, phrases: 15, toeic: 16 };
+
+function App() {
+  const [t, setTweak] = useTweaks({ avatarStyle: 'ring', userName: 'Jay' });
+  const [scene, setScene] = React.useState(0);
+  const [name, setName] = React.useState('Jay');
+  const [goal, setGoal] = React.useState('work');
+  const [job, setJob] = React.useState('dev');
+  const [situations, setSituations] = React.useState(['meeting', 'smalltalk']);
+  const [answers, setAnswers] = React.useState(['b', 'a', 'b']);
+  const setAnswer = (i, v) => { const next = [...answers]; next[i] = v; setAnswers(next); };
+  const go = (n) => setScene(n);
+  const reset = () => setScene(0);
+
+  const renderScene = () => {
+    switch (scene) {
+      case 0:  return <ScreenWelcome avatarStyle={t.avatarStyle} onNext={() => go(1)} />;
+      case 1:  return <ScreenName name={name} setName={setName} onNext={() => go(2)} onBack={() => go(0)} />;
+      case 2:  return <ScreenGoal value={goal} setValue={setGoal} onNext={() => go(3)} onBack={() => go(1)} />;
+      case 3:  return <ScreenJob value={job} setValue={setJob} onNext={() => go(4)} onBack={() => go(2)} />;
+      case 4:  return <ScreenSituations value={situations} setValue={setSituations} onNext={() => go(5)} onBack={() => go(3)} />;
+      case 5:  return <ScreenTestIntro avatarStyle={t.avatarStyle} onNext={() => go(6)} onBack={() => go(4)} />;
+      case 6:  return <ScreenTestQ qIndex={0} value={answers[0]} setValue={(v) => setAnswer(0, v)} onNext={() => go(7)} onBack={() => go(5)} />;
+      case 7:  return <ScreenTestQ qIndex={1} value={answers[1]} setValue={(v) => setAnswer(1, v)} onNext={() => go(8)} onBack={() => go(6)} />;
+      case 8:  return <ScreenTestQ qIndex={2} value={answers[2]} setValue={(v) => setAnswer(2, v)} onNext={() => go(9)} onBack={() => go(7)} isLast />;
+      case 9:  return <ScreenAnalyzing avatarStyle={t.avatarStyle} onDone={() => go(10)} />;
+      case 10: return <ScreenResult name={name} avatarStyle={t.avatarStyle} onNext={() => go(11)} onBack={() => go(9)} />;
+      case 11: return <ScreenHome name={name} avatarStyle={t.avatarStyle} onRestart={reset} onOpen={(k) => go(FEATURE_SCENE[k])} />;
+      case 12: return <ScreenChat avatarStyle={t.avatarStyle} onBack={() => go(11)} />;
+      case 13: return <ScreenShadowing onBack={() => go(11)} />;
+      case 14: return <ScreenDiary avatarStyle={t.avatarStyle} onBack={() => go(11)} />;
+      case 15: return <ScreenPhrases onBack={() => go(11)} />;
+      case 16: return <ScreenToeic avatarStyle={t.avatarStyle} onBack={() => go(11)} />;
+      default: return null;
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div className="device-shell" data-screen-label={SCENE_LABELS[scene]}>
+        <div className="device-screen">
+          <StatusBar />
+          <div key={scene} className="screen-fade" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            {renderScene()}
+          </div>
+          <NavPill />
+        </div>
+        <div className="scene-label">{String(scene + 1).padStart(2, '0')} · {SCENE_LABELS[scene]}</div>
+      </div>
+
+      {/* Scene jump dots */}
+      <div style={{ position: 'fixed', left: 24, top: '50%', transform: 'translateY(-50%)', display: 'flex', flexDirection: 'column', gap: 6, zIndex: 50 }}>
+        {SCENE_LABELS.map((lbl, i) => (
+          <button key={i} onClick={() => setScene(i)} title={lbl} style={{
+            width: scene === i ? 28 : 8, height: 8, borderRadius: 4,
+            background: scene === i ? '#A3FF3F' : 'rgba(255,255,255,0.15)',
+            border: 'none', cursor: 'pointer', padding: 0,
+            transition: 'all 0.25s cubic-bezier(0.2,0.8,0.2,1)',
+            boxShadow: scene === i ? '0 0 12px rgba(163,255,63,0.6)' : 'none',
+          }} />
+        ))}
+      </div>
+
+      <TweaksPanel>
+        <TweakSection label="AI Avatar">
+          <TweakRadio label="Style" value={t.avatarStyle}
+            options={[{ value: 'glow', label: 'Glow' }, { value: 'ring', label: 'Ring' }, { value: 'wave', label: 'Wave' }, { value: 'face', label: 'Face' }]}
+            onChange={(v) => setTweak('avatarStyle', v)} />
+        </TweakSection>
+        <TweakSection label="User">
+          <TweakText label="Name" value={t.userName} onChange={(v) => { setTweak('userName', v); setName(v); }} />
+        </TweakSection>
+      </TweaksPanel>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

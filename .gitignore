@@ -1,0 +1,7 @@
+# Claude Code internal state
+.claude/
+*/.claude/
+
+# Session artifacts
+session_history.txt
+*/session_history.txt
